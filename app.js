@@ -1,178 +1,152 @@
-let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+const $ = id => document.getElementById(id);
+const KEY = 'transactions'; // همان کلید قبلی، داده‌ها حفظ می‌شوند
+let data = JSON.parse(localStorage.getItem(KEY)) || [];
+let editId = null;
 
-const form = document.getElementById('transaction-form');
-const list = document.getElementById('transaction-list');
-const personalEl = document.getElementById('personal-balance');
-const othersEl = document.getElementById('others-balance');
-const totalEl = document.getElementById('total-balance');
-const loanGivenEl = document.getElementById('loan-given');
-const loanTakenEl = document.getElementById('loan-taken');
-const filterBtns = document.querySelectorAll('.filter-btn');
+// [عنوان، اثر روی پول خودم، امانت، طلب، بدهی]
+const TYPES = {
+  income: ['درآمد', 1, 0, 0, 0], expense: ['هزینه', -1, 0, 0, 0],
+  'others-in': ['دریافت امانت', 0, 1, 0, 0], 'others-out': ['برگرداندن امانت', 0, -1, 0, 0],
+  'loan-given': ['قرض دادم', -1, 0, 1, 0], 'loan-taken': ['قرض گرفتم', 1, 0, 0, 1],
+  'loan-repay': ['بازپرداخت بدهی', -1, 0, 0, -1], 'loan-collect': ['دریافت طلب', 1, 0, -1, 0]
+};
+const CATS = ['سایر', 'حقوق', 'خوراک', 'مسکن', 'رفت‌وآمد', 'قبوض', 'درمان', 'خرید', 'تفریح', 'آموزش', 'سرمایه‌گذاری'];
+const MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 
-let currentFilter = 'all';
+const fa = n => new Intl.NumberFormat('fa-IR', { useGrouping: false }).format(n);
+const money = n => '\u2068' + Math.round(n).toLocaleString('fa-IR') + '\u2069 تومان';
+const digits = s => s.replace(/[۰-۹]/g, c => c.charCodeAt(0) - 1776).replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632).replace(/\D/g, '');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
-function save() {
-  localStorage.setItem('transactions', JSON.stringify(transactions));
+/* تاریخ شمسی */
+const jf = new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn', { timeZone: 'UTC', year: 'numeric', month: 'numeric', day: 'numeric' });
+function toJ(date) {
+  const p = Object.fromEntries(jf.formatToParts(date).map(x => [x.type, parseInt(x.value)]));
+  return [p.year, p.month, p.day];
 }
-
-function formatMoney(num) {
-  return new Intl.NumberFormat('fa-IR').format(Math.round(num)) + ' تومان';
+const isoToJ = iso => toJ(new Date(iso + 'T12:00:00Z'));
+function toISO(y, m, d) {
+  const t = new Date(Date.UTC(y + 621, 2, 18, 12));
+  while (toJ(t)[0] !== y) t.setUTCDate(t.getUTCDate() + 1); // اول فروردین
+  t.setUTCDate(t.getUTCDate() + (m <= 7 ? (m - 1) * 31 : (m - 1) * 30 + 6) + d - 1);
+  return t.toISOString().slice(0, 10);
 }
+const showDate = iso => { const [y, m, d] = isoToJ(iso); return `${fa(d)} ${MONTHS[m - 1]} ${fa(y)}`; };
+const now = new Date();
+const today = toJ(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12)));
+let [vy, vm] = today;
 
-function calculate() {
-  let personal = 0;
-  let others = 0;
-  let given = 0;
-  let taken = 0;
-
-  transactions.forEach(t => {
-    switch (t.type) {
-      case 'income':
-        personal += t.amount;
-        break;
-      case 'expense':
-        personal -= t.amount;
-        break;
-      case 'others-in':
-        others += t.amount;
-        break;
-      case 'others-out':
-        others -= t.amount;
-        break;
-      case 'loan-given':
-        personal -= t.amount;
-        given += t.amount;
-        break;
-      case 'loan-taken':
-        personal += t.amount;
-        taken += t.amount;
-        break;
-      case 'loan-repay': // بازپرداخت بدهی من
-        personal -= t.amount;
-        taken -= t.amount;
-        break;
-      case 'loan-collect': // دریافت طلب من
-        personal += t.amount;
-        given -= t.amount;
-        break;
-    }
-  });
-
-  // جلوگیری از منفی شدن غیرمنطقی
-  if (others < 0) others = 0;
-  if (given < 0) given = 0;
-  if (taken < 0) taken = 0;
-
-  personalEl.textContent = formatMoney(personal);
-  othersEl.textContent = formatMoney(others);
-  totalEl.textContent = formatMoney(personal + others);
-  loanGivenEl.textContent = formatMoney(given);
-  loanTakenEl.textContent = formatMoney(taken);
+const opts = (el, arr) => el.innerHTML = arr.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+opts($('type'), Object.entries(TYPES).map(([k, v]) => [k, v[0]]));
+opts($('cat'), CATS.map(c => [c, c]));
+opts($('m'), MONTHS.map((n, i) => [i + 1, n]));
+function fillDays() {
+  const y = +$('y').value, m = +$('m').value, old = +$('d').value || 1;
+  let max = m <= 6 ? 31 : 30;
+  if (m === 12 && isoToJ(toISO(y, 12, 30))[1] !== 12) max = 29;
+  opts($('d'), Array.from({ length: max }, (_, i) => [i + 1, fa(i + 1)]));
+  $('d').value = Math.min(old, max);
 }
-
-function getTypeLabel(type) {
-  const map = {
-    income: 'درآمد شخصی',
-    expense: 'هزینه شخصی',
-    'others-in': 'دریافت امانت',
-    'others-out': 'برگرداندن امانت',
-    'loan-given': 'قرض دادم',
-    'loan-taken': 'قرض گرفتم',
-    'loan-repay': 'بازپرداخت بدهی',
-    'loan-collect': 'دریافت طلب'
-  };
-  return map[type] || type;
+function setDate([y, m, d]) {
+  const from = Math.min(y, today[0] - 10);
+  opts($('y'), Array.from({ length: Math.max(y, today[0] + 1) - from + 1 }, (_, i) => [from + i, fa(from + i)]));
+  $('y').value = y; $('m').value = m; fillDays(); $('d').value = d;
 }
-
-function getTypeClass(type) {
-  if (type === 'income' || type === 'loan-collect') return 'income';
-  if (type === 'expense' || type === 'loan-repay') return 'expense';
-  if (type.includes('others')) return 'others';
-  return 'loan';
-}
+$('m').onchange = $('y').onchange = fillDays;
+$('amount').oninput = e => { const v = digits(e.target.value); e.target.value = v && Number(v).toLocaleString('en-US'); };
 
 function render() {
-  list.innerHTML = '';
-
-  const filtered = transactions.filter(t => {
-    if (currentFilter === 'all') return true;
-    if (currentFilter === 'others') return t.type.includes('others');
-    if (currentFilter === 'loan') return t.type.includes('loan');
-    return t.type === currentFilter;
+  localStorage.setItem(KEY, JSON.stringify(data));
+  const sum = [0, 0, 0, 0], people = {};
+  data.forEach(t => {
+    const e = TYPES[t.type];
+    if (!e) return;
+    e.slice(1).forEach((k, i) => sum[i] += k * t.amount);
+    if (t.person) {
+      const p = people[t.person] ||= [0, 0, 0];
+      p.forEach((_, i) => p[i] += e[i + 2] * t.amount);
+    }
   });
+  ['personal', 'others', 'given', 'taken'].forEach((id, i) => $(id).textContent = money(sum[i]));
+  $('total').textContent = money(sum[0] + sum[1]);
 
-  if (filtered.length === 0) {
-    list.innerHTML = '<li class="empty-state">هنوز تراکنشی ثبت نشده</li>';
-    return;
-  }
+  const rows = Object.entries(people).flatMap(([name, v]) => v.map((n, i) => n ? `<li><span>${esc(name)}<small>${['امانت او نزد من', 'به من بدهکار است', 'به او بدهکارم'][i]}</small></span><b>${money(n)}</b></li>` : ''));
+  $('people').innerHTML = rows.join('');
+  $('peopleBox').hidden = !rows.join('');
 
-  filtered
-    .sort((a, b) => new Date(b.date) - new Date(a.date))
-    .forEach(t => {
-      const li = document.createElement('li');
-      const typeClass = getTypeClass(t.type);
-      const isPositive = ['income', 'others-in', 'loan-taken', 'loan-collect'].includes(t.type);
-      const sign = isPositive ? '+' : '−';
+  const month = data.filter(t => { const [y, m] = isoToJ(t.date); return y === vy && m === vm; });
+  const total = type => month.filter(t => t.type === type).reduce((s, t) => s + t.amount, 0);
+  const inc = total('income'), exp = total('expense');
+  $('monthName').textContent = `${MONTHS[vm - 1]} ${fa(vy)}`;
+  $('inc').textContent = money(inc); $('exp').textContent = money(exp); $('net').textContent = money(inc - exp);
+  const byCat = {};
+  month.filter(t => t.type === 'expense').forEach(t => byCat[t.cat || 'سایر'] = (byCat[t.cat || 'سایر'] || 0) + t.amount);
+  $('bars').innerHTML = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) =>
+    `<div class="bar"><div><span>${esc(c)}</span><span>${money(v)}</span></div><progress max="${exp}" value="${v}"></progress></div>`).join('');
 
-      li.innerHTML = `
-        <div class="tx-info">
-          <strong>${t.desc}</strong>
-          <small>${t.date} • ${getTypeLabel(t.type)}</small>
-        </div>
-        <div class="tx-amount ${typeClass}">
-          <span>${sign}${formatMoney(t.amount)}</span>
-          <button class="delete-btn" data-id="${t.id}">×</button>
-        </div>
-      `;
-      list.appendChild(li);
-    });
-
-  document.querySelectorAll('.delete-btn').forEach(btn => {
-    btn.addEventListener('click', e => {
-      const id = e.target.dataset.id;
-      transactions = transactions.filter(t => t.id !== id);
-      save();
-      calculate();
-      render();
-    });
-  });
+  const q = $('search').value.trim(), f = $('filter').value;
+  const list = (q ? data : month)
+    .filter(t => (!f || t.type === f || t.type.startsWith(f + '-')) && `${t.desc} ${t.person || ''} ${t.cat || ''}`.includes(q))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  $('list').innerHTML = list.map(t => {
+    const e = TYPES[t.type], plus = e[1] + e[2] > 0;
+    return `<li><span>${esc(t.desc)}<small>${showDate(t.date)}، ${e[0]}${t.person ? '، ' + esc(t.person) : ''}</small></span>
+      <span class="end"><b class="${plus ? 'plus' : 'minus'}">${plus ? '+' : '−'} ${money(t.amount)}</b><br>
+      <button data-edit="${esc(t.id)}">ویرایش</button><button data-del="${esc(t.id)}">حذف</button></span></li>`;
+  }).join('') || '<li>تراکنشی در این بخش نیست. از فرم بالا ثبت کنید.</li>';
 }
 
-form.addEventListener('submit', e => {
+function reset() {
+  editId = null; $('form').reset(); setDate(today);
+  $('submit').textContent = $('formTitle').textContent = 'ثبت تراکنش';
+  $('cancel').hidden = true;
+}
+$('cancel').onclick = reset;
+$('form').onsubmit = e => {
   e.preventDefault();
+  const amount = +digits($('amount').value), desc = $('desc').value.trim();
+  if (!amount || !desc) return;
+  const t = { id: editId || Date.now().toString(), desc, amount, type: $('type').value, cat: $('cat').value,
+    person: $('person').value.trim(), date: toISO(+$('y').value, +$('m').value, +$('d').value) };
+  data = data.filter(x => x.id !== editId).concat(t);
+  [vy, vm] = isoToJ(t.date);
+  reset(); render();
+};
+$('list').onclick = e => {
+  const { edit, del } = e.target.dataset;
+  if (del && confirm('این تراکنش حذف شود؟')) { data = data.filter(t => t.id !== del); if (del === editId) reset(); render(); }
+  if (edit) {
+    const t = data.find(x => x.id === edit);
+    editId = edit;
+    ['desc', 'type'].forEach(k => $(k).value = t[k]);
+    $('person').value = t.person || ''; $('cat').value = t.cat || 'سایر';
+    $('amount').value = t.amount.toLocaleString('en-US');
+    setDate(isoToJ(t.date));
+    $('submit').textContent = 'ذخیره تغییرات'; $('formTitle').textContent = 'ویرایش تراکنش';
+    $('cancel').hidden = false; $('form').scrollIntoView();
+  }
+};
+const move = step => { vm += step; if (vm < 1) { vm = 12; vy--; } if (vm > 12) { vm = 1; vy++; } render(); };
+$('prev').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+$('search').oninput = $('filter').onchange = render;
 
-  const desc = document.getElementById('desc').value.trim();
-  const amount = Number(document.getElementById('amount').value);
-  const type = document.getElementById('type').value;
-  const date = document.getElementById('date').value;
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+}
+$('backup').onclick = () => download('hesab-backup.json', JSON.stringify(data), 'application/json');
+$('csv').onclick = () => download('hesab.csv', '\ufeff' + [['تاریخ', 'نوع', 'مبلغ', 'دسته', 'طرف حساب', 'توضیحات'],
+  ...data.map(t => [showDate(t.date), TYPES[t.type][0], t.amount, t.cat, t.person, t.desc])]
+  .map(r => r.map(v => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
+$('restore').onchange = async e => {
+  try {
+    const next = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(next) || !next.every(t => TYPES[t.type] && t.amount > 0 && typeof t.desc === 'string' && /^\d{4}-\d\d-\d\d$/.test(t.date))) throw 0;
+    if (confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟')) { data = next.map(t => ({ ...t, id: String(t.id) })); reset(); render(); }
+  } catch { alert('این فایل پشتیبان معتبر نیست.'); }
+  e.target.value = '';
+};
 
-  if (!desc || !amount || amount <= 0) return;
-
-  transactions.push({
-    id: Date.now().toString(),
-    desc,
-    amount,
-    type,
-    date
-  });
-
-  save();
-  calculate();
-  render();
-  form.reset();
-  document.getElementById('date').valueAsDate = new Date();
-});
-
-filterBtns.forEach(btn => {
-  btn.addEventListener('click', () => {
-    filterBtns.forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    currentFilter = btn.dataset.filter;
-    render();
-  });
-});
-
-// مقداردهی اولیه
-document.getElementById('date').valueAsDate = new Date();
-calculate();
-render();
+reset(); render();
