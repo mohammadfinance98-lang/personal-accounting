@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>حسابداری شخصی</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>حسابداری شخصی</h1>
+      <div class="balance-box">
+        <span>موجودی کل:</span>
+        <strong id="total-balance">۰ تومان</strong>
+      </div>
+    </header>
+
+    <!-- فرم ثبت تراکنش -->
+    <section class="form-section">
+      <h2>ثبت تراکنش جدید</h2>
+      <form id="transaction-form">
+        <div class="form-row">
+          <input type="text" id="desc" placeholder="توضیحات" required>
+          <input type="number" id="amount" placeholder="مبلغ" required>
+        </div>
+        <div class="form-row">
+          <select id="type">
+            <option value="income">درآمد</option>
+            <option value="expense">هزینه</option>
+            <option value="loan-given">قرض دادم</option>
+            <option value="loan-taken">قرض گرفتم</option>
+            <option value="loan-repay">بازپرداخت قرض</option>
+          </select>
+          <input type="date" id="date" required>
+        </div>
+        <button type="submit">ثبت</button>
+      </form>
+    </section>
+
+    <!-- فیلترها -->
+    <section class="filters">
+      <button class="filter-btn active" data-filter="all">همه</button>
+      <button class="filter-btn" data-filter="income">درآمد</button>
+      <button class="filter-btn" data-filter="expense">هزینه</button>
+      <button class="filter-btn" data-filter="loan">قرض‌ها</button>
+    </section>
+
+    <!-- لیست تراکنش‌ها -->
+    <section class="transactions">
+      <h2>گردش مالی</h2>
+      <ul id="transaction-list"></ul>
+    </section>
+
+    <!-- خلاصه قرض‌ها -->
+    <section class="loans-summary">
+      <h2>وضعیت قرض‌ها</h2>
+      <div class="loan-cards">
+        <div class="loan-card">
+          <span>طلب من</span>
+          <strong id="loan-given">۰ تومان</strong>
+        </div>
+        <div class="loan-card">
+          <span>بدهی من</span>
+          <strong id="loan-taken">۰ تومان</strong>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
