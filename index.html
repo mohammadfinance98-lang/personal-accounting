@@ -5,36 +5,74 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>حسابداری شخصی</title>
   <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>حسابداری شخصی</h1>
-      <div class="balance-box">
-        <span>موجودی کل:</span>
-        <strong id="total-balance">۰ تومان</strong>
+  <div class="app">
+    <!-- هدر -->
+    <header class="header">
+      <div>
+        <h1>حسابداری شخصی</h1>
+        <p class="subtitle">مدیریت درآمد، هزینه و قرض‌ها</p>
       </div>
     </header>
 
-    <!-- فرم ثبت تراکنش -->
-    <section class="form-section">
+    <!-- کارت‌های خلاصه -->
+    <section class="summary-cards">
+      <div class="card card-personal">
+        <span class="card-label">موجودی شخصی من</span>
+        <strong id="personal-balance">۰ تومان</strong>
+      </div>
+      <div class="card card-others">
+        <span class="card-label">پول دیگران نزد من</span>
+        <strong id="others-balance">۰ تومان</strong>
+      </div>
+      <div class="card card-total">
+        <span class="card-label">موجودی کل حساب</span>
+        <strong id="total-balance">۰ تومان</strong>
+      </div>
+      <div class="card card-loan-given">
+        <span class="card-label">طلب من</span>
+        <strong id="loan-given">۰ تومان</strong>
+      </div>
+      <div class="card card-loan-taken">
+        <span class="card-label">بدهی من</span>
+        <strong id="loan-taken">۰ تومان</strong>
+      </div>
+    </section>
+
+    <!-- فرم ثبت -->
+    <section class="panel">
       <h2>ثبت تراکنش جدید</h2>
       <form id="transaction-form">
-        <div class="form-row">
-          <input type="text" id="desc" placeholder="توضیحات" required>
-          <input type="number" id="amount" placeholder="مبلغ" required>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>توضیحات</label>
+            <input type="text" id="desc" placeholder="مثلاً حقوق، خرید، قرض به علی..." required>
+          </div>
+          <div class="form-group">
+            <label>مبلغ (تومان)</label>
+            <input type="number" id="amount" placeholder="مثلاً ۵۰۰۰۰۰" required min="1">
+          </div>
+          <div class="form-group">
+            <label>نوع تراکنش</label>
+            <select id="type">
+              <option value="income">درآمد شخصی</option>
+              <option value="expense">هزینه شخصی</option>
+              <option value="others-in">دریافت پول دیگران (امانت)</option>
+              <option value="others-out">برگرداندن پول دیگران</option>
+              <option value="loan-given">قرض دادم</option>
+              <option value="loan-taken">قرض گرفتم</option>
+              <option value="loan-repay">بازپرداخت بدهی من</option>
+              <option value="loan-collect">دریافت طلب من</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>تاریخ</label>
+            <input type="date" id="date" required>
+          </div>
         </div>
-        <div class="form-row">
-          <select id="type">
-            <option value="income">درآمد</option>
-            <option value="expense">هزینه</option>
-            <option value="loan-given">قرض دادم</option>
-            <option value="loan-taken">قرض گرفتم</option>
-            <option value="loan-repay">بازپرداخت قرض</option>
-          </select>
-          <input type="date" id="date" required>
-        </div>
-        <button type="submit">ثبت</button>
+        <button type="submit" class="btn-primary">ثبت تراکنش</button>
       </form>
     </section>
 
@@ -43,28 +81,14 @@
       <button class="filter-btn active" data-filter="all">همه</button>
       <button class="filter-btn" data-filter="income">درآمد</button>
       <button class="filter-btn" data-filter="expense">هزینه</button>
+      <button class="filter-btn" data-filter="others">امانت‌ها</button>
       <button class="filter-btn" data-filter="loan">قرض‌ها</button>
     </section>
 
     <!-- لیست تراکنش‌ها -->
-    <section class="transactions">
+    <section class="panel">
       <h2>گردش مالی</h2>
-      <ul id="transaction-list"></ul>
-    </section>
-
-    <!-- خلاصه قرض‌ها -->
-    <section class="loans-summary">
-      <h2>وضعیت قرض‌ها</h2>
-      <div class="loan-cards">
-        <div class="loan-card">
-          <span>طلب من</span>
-          <strong id="loan-given">۰ تومان</strong>
-        </div>
-        <div class="loan-card">
-          <span>بدهی من</span>
-          <strong id="loan-taken">۰ تومان</strong>
-        </div>
-      </div>
+      <ul id="transaction-list" class="transaction-list"></ul>
     </section>
   </div>
 
