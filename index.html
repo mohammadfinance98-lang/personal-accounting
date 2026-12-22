@@ -1,97 +1,80 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>حسابداری شخصی</title>
-  <link rel="stylesheet" href="style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دفتر حساب من</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app">
-    <!-- هدر -->
-    <header class="header">
-      <div>
-        <h1>حسابداری شخصی</h1>
-        <p class="subtitle">مدیریت درآمد، هزینه و قرض‌ها</p>
-      </div>
-    </header>
-
-    <!-- کارت‌های خلاصه -->
-    <section class="summary-cards">
-      <div class="card card-personal">
-        <span class="card-label">موجودی شخصی من</span>
-        <strong id="personal-balance">۰ تومان</strong>
-      </div>
-      <div class="card card-others">
-        <span class="card-label">پول دیگران نزد من</span>
-        <strong id="others-balance">۰ تومان</strong>
-      </div>
-      <div class="card card-total">
-        <span class="card-label">موجودی کل حساب</span>
-        <strong id="total-balance">۰ تومان</strong>
-      </div>
-      <div class="card card-loan-given">
-        <span class="card-label">طلب من</span>
-        <strong id="loan-given">۰ تومان</strong>
-      </div>
-      <div class="card card-loan-taken">
-        <span class="card-label">بدهی من</span>
-        <strong id="loan-taken">۰ تومان</strong>
-      </div>
-    </section>
-
-    <!-- فرم ثبت -->
-    <section class="panel">
-      <h2>ثبت تراکنش جدید</h2>
-      <form id="transaction-form">
-        <div class="form-grid">
-          <div class="form-group">
-            <label>توضیحات</label>
-            <input type="text" id="desc" placeholder="مثلاً حقوق، خرید، قرض به علی..." required>
-          </div>
-          <div class="form-group">
-            <label>مبلغ (تومان)</label>
-            <input type="number" id="amount" placeholder="مثلاً ۵۰۰۰۰۰" required min="1">
-          </div>
-          <div class="form-group">
-            <label>نوع تراکنش</label>
-            <select id="type">
-              <option value="income">درآمد شخصی</option>
-              <option value="expense">هزینه شخصی</option>
-              <option value="others-in">دریافت پول دیگران (امانت)</option>
-              <option value="others-out">برگرداندن پول دیگران</option>
-              <option value="loan-given">قرض دادم</option>
-              <option value="loan-taken">قرض گرفتم</option>
-              <option value="loan-repay">بازپرداخت بدهی من</option>
-              <option value="loan-collect">دریافت طلب من</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>تاریخ</label>
-            <input type="date" id="date" required>
-          </div>
-        </div>
-        <button type="submit" class="btn-primary">ثبت تراکنش</button>
-      </form>
-    </section>
-
-    <!-- فیلترها -->
-    <section class="filters">
-      <button class="filter-btn active" data-filter="all">همه</button>
-      <button class="filter-btn" data-filter="income">درآمد</button>
-      <button class="filter-btn" data-filter="expense">هزینه</button>
-      <button class="filter-btn" data-filter="others">امانت‌ها</button>
-      <button class="filter-btn" data-filter="loan">قرض‌ها</button>
-    </section>
-
-    <!-- لیست تراکنش‌ها -->
-    <section class="panel">
-      <h2>گردش مالی</h2>
-      <ul id="transaction-list" class="transaction-list"></ul>
-    </section>
+<header class="hero">
+  <div class="wrap">
+    <h1>دفتر حساب من</h1>
+    <p>موجودی کل حساب</p>
+    <output id="total"></output>
+    <dl>
+      <div><dt>پول خودم</dt><dd id="personal"></dd></div>
+      <div><dt>امانت نزد من</dt><dd id="others"></dd></div>
+      <div><dt>طلب من</dt><dd id="given"></dd></div>
+      <div><dt>بدهی من</dt><dd id="taken"></dd></div>
+    </dl>
   </div>
+</header>
 
-  <script src="app.js"></script>
+<main class="wrap">
+  <form id="form" class="box">
+    <h2 id="formTitle">ثبت تراکنش</h2>
+    <div class="grid">
+      <label>نوع<select id="type"></select></label>
+      <label>مبلغ (تومان)<input id="amount" inputmode="numeric" required></label>
+      <label>دسته<select id="cat"></select></label>
+      <label>طرف حساب<input id="person" placeholder="برای قرض و امانت"></label>
+      <label class="wide">توضیحات<input id="desc" required></label>
+      <fieldset class="wide date"><legend>تاریخ</legend>
+        <select id="d" aria-label="روز"></select>
+        <select id="m" aria-label="ماه"></select>
+        <select id="y" aria-label="سال"></select>
+      </fieldset>
+    </div>
+    <button class="primary" id="submit">ثبت تراکنش</button>
+    <button type="button" id="cancel" hidden>انصراف</button>
+  </form>
+
+  <section class="box">
+    <div class="month">
+      <button type="button" id="prev">ماه قبل</button>
+      <h2 id="monthName"></h2>
+      <button type="button" id="next">ماه بعد</button>
+    </div>
+    <div class="stats">
+      <p>درآمد<b id="inc" class="plus"></b></p>
+      <p>هزینه<b id="exp" class="minus"></b></p>
+      <p>پس‌انداز<b id="net"></b></p>
+    </div>
+    <div id="bars"></div>
+  </section>
+
+  <section class="box" id="peopleBox"><h2>حساب اشخاص</h2><ul id="people"></ul></section>
+
+  <section class="box">
+    <h2>گردش مالی</h2>
+    <div class="tools">
+      <input id="search" type="search" placeholder="جستجو در همه تراکنش‌ها">
+      <select id="filter">
+        <option value="">همه</option><option value="income">درآمد</option><option value="expense">هزینه</option>
+        <option value="others">امانت‌ها</option><option value="loan">قرض‌ها</option>
+      </select>
+    </div>
+    <ul id="list"></ul>
+  </section>
+
+  <footer>
+    <button type="button" id="backup">دریافت پشتیبان</button>
+    <label class="file">بازیابی پشتیبان<input type="file" id="restore" accept=".json" hidden></label>
+    <button type="button" id="csv">خروجی اکسل (CSV)</button>
+  </footer>
+</main>
+<script src="app.js"></script>
 </body>
 </html>
